@@ -90,19 +90,19 @@ final class MakeDev
     protected $tpAmb = 2;
     protected $crt;
     public $errors = [];
-    public $chNFe;
-    public $xml;
-    protected $flagIS = false;
-    protected $flagIBSCBS = false;
-    protected $flagMono = false;
-    protected $calculationMethod = 2;
-    protected $version;
-    protected $mod = '55';
-    protected $csrt;
-    protected $cst_ibscbs;
-    protected $indDeduzDeson = 0;
-    protected $checkgtin = false;
-    protected $replaceAccentedChars = false;
+    public ?string $chNFe;
+    public string $xml;
+    protected bool $flagIS = false;
+    protected bool $flagIBSCBS = false;
+    protected bool $flagMono = false;
+    protected int $calculationMethod = 2;
+    protected string $version;
+    protected string $mod = '55';
+    protected string $csrt;
+    protected string $cst_ibscbs;
+    protected int $indDeduzDeson = 0;
+    protected bool $checkgtin = false;
+    protected bool $replaceAccentedChars = false;
     public $dom;
     public $stdTot;
     protected $dataICMSTot;
@@ -177,6 +177,7 @@ final class MakeDev
     protected $aIBSCBS = [];
     protected $aGTribRegular = [];
     protected $aGCredPresOper = [];
+    protected $aGTribSN = [];
     protected $aGTribCompraGov = [];
     protected $aGIBSCBSMono = [];
     protected $aGTransfCred = [];
@@ -241,8 +242,6 @@ final class MakeDev
             'vPISST' => 0,
             'indSomaCOFINSST' => 0,
             'vCOFINSST' => 0,
-            'vIBS' => 0,
-            'vCBS' => 0,
             'vIS' => 0,
             'vTotIBSMonoItem' => 0,
             'vTotCBSMonoItem' => 0,
@@ -348,6 +347,11 @@ final class MakeDev
         $this->stdIBSCBSTot->gEstornoCred = new stdClass();
         $this->stdIBSCBSTot->gEstornoCred->vIBSEstCred = 0;
         $this->stdIBSCBSTot->gEstornoCred->vCBSEstCred = 0;
+
+        //PL_010h
+        $this->stdIBSCBSTot->gTribSN = new stdClass();
+        $this->stdIBSCBSTot->gTribSN->vIBSSN = 0;
+        $this->stdIBSCBSTot->gTribSN->vCBSSN = 0;
     }
 
     /**
@@ -818,6 +822,10 @@ final class MakeDev
                     } elseif (!empty($this->aGAjusteCompet[$item])) {
                         //não existe gIBSCBS, nem gIBSCBSMono, nem gTransfCred entao add gAjusteCompet
                         $this->addTag($ibscbs, $this->aGAjusteCompet[$item], 'Falta a tag IBSCBS!');
+                    }
+                    //PL_010h: gTribSN vem antes de gEstornoCred na sequência do TTribNFe
+                    if (!empty($this->aGTribSN[$item])) {
+                        $this->addTag($ibscbs, $this->aGTribSN[$item], 'Falta a tag IBSCBS!');
                     }
                     //gEstornoCred
                     if (!empty($this->aGEstornoCred[$item])) {
