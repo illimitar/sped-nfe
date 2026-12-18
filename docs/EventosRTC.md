@@ -214,7 +214,7 @@
     $response = $tools->sefazAtualizacaoDataEntrega($std)
 ```
 
-## 2.9. Evento: Informação de Pagamento Antecipado (SEM XSD NÃO FUNCIONAL)
+## 2.9. Evento: Informação de Pagamento Antecipado
 > Função: Permitir que o emitente da NF-e relacione as notas de pagamento antecipado às notas de fornecimento, a fim
 > de abater as parcelas de antecipação de pagamento, conforme Art. 10. § 4º.\
 > Modelo: NF-e modelo 55\
@@ -225,8 +225,13 @@
 ### ............ Método sefazInfoPagamentoAntecipado()
 
 ```php
-    //NOTA: SEM XSD não é possivel validar estrutura do XML
-    //NÃO FINCIONAL !!!!!!!
+    $itens = [];
+    $itens[] = [
+        'item' => 1,
+        'gRefNFe' => [
+            '35250530057049000141550010000280181030656857'
+        ]
+    ];
     $std = new stdClass();
     $std->cUF = '35'; //opcional codigo da uf do autor do evento,
     $std->tpAutor = 1; //opcional tipo de autor, caso não informado será enviado o emitente  
@@ -234,6 +239,7 @@
     //Valores: 1=Empresa Emitente, 2=Empresa destinatária, 3=Empresa, 5=Fisco, 6=RFB, 8=Empresa sucessora, 9=Outros Órgãos.
     $std->chNFe = '35250530057049000141550010000280181030656857'; //OBRIGATÓRIO
     $std->nSeqEvento = 1; //opcional DEFAULT = 1
+    $std->itens = json_decode(json_encode($itens));
     
     $response = $tools->sefazInfoPagamentoAntecipado($std)
 ```
@@ -351,6 +357,7 @@
     //Valores: 1=Empresa Emitente, 2=Empresa destinatária, 3=Empresa, 5=Fisco, 6=RFB, 8=Empresa sucessora, 9=Outros Órgãos.
     $std->chNFe = '35250530057049000141550010000280181030656857';
     $std->nSeqEvento = 1;  //opcional DEFAULT = 1
+    $std->idEvento = 'ID2111103525053005704900014155001000028018103065685701';
     $std->itens = $itens;
     $tools->sefazSolicitacaoEstornoCredPresEvento($std)
 ```
@@ -604,6 +611,7 @@
     //Valores: 1=Empresa Emitente, 2=Empresa destinatária, 3=Empresa, 5=Fisco, 6=RFB, 8=Empresa sucessora, 9=Outros Órgãos.
     $std->chNFe = '35250530057049000141550010000280181030656857'; //OBRIGATÓRIO
     $std->nSeqEvento = 1; //opcional DEFAULT = 1
+    $std->idEvento = 'ID2111403525053005704900014155001000028018103065685701';
     $std->itens = json_decode(json_encode($itens));
 
     $response = $tools->sefazEstornoCreditoComb($std);
@@ -664,6 +672,7 @@
 
     $std->chNFe = '35250530057049000141550010000280181030656857'; //OBRIGATÓRIO
     //$std->nSeqEvento = 1; //opcional DEFAULT = 1
+    $std->idEvento = 'ID2111503525053005704900014155001000028018103065685701';
     $std->itens = json_decode(json_encode($itens));
 
     $response = $tools->sefazEstonoCreditoBens($std);
@@ -749,9 +758,7 @@
     $itens = []; //de 1 até 6000 tens
     $itens[] = [
         'item' => 1,
-        'cUFEnteGov' => '35', 
-        'cMunEnteGov' => '3512321',
-        'cUniao' => '91'
+        'cUFEnteGov' => '35',
         'pParticipacao' => 5,
     ];
     $std = new stdClass();

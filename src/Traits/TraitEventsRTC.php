@@ -57,8 +57,12 @@ trait TraitEventsRTC
             . "<verAplic>{$verAplic}</verAplic>"
             . "<tpEventoAut>{$std->tpEventoAut}</tpEventoAut>"
             . "<nProtEvento>{$std->nProtEvento}</nProtEvento>";
+        $ufEvento = 'SVRS';
+        if ((string) $std->tpEventoAut === '211122') {
+            $ufEvento = 'AN';
+        }
         return $this->sefazEvento(
-            'SVRS',
+            $ufEvento,
             $std->chNFe,
             $tpEvento,
             $std->nSeqEvento ?? 1,
@@ -441,10 +445,35 @@ trait TraitEventsRTC
         if (empty($std->tpAutor)) {
             $std->tpAutor = 1;
         }
-        /* @todo FALTA XSD PARA DEFINIR A ESTRUTURA DAS TAG DO XML */
         $tagAdic = "<cOrgaoAutor>{$std->cUF}</cOrgaoAutor>"
             . "<tpAutor>{$std->tpAutor}</tpAutor>" //1=Empresa emitente
             . "<verAplic>{$verAplic}</verAplic>";
+        if (empty($std->itens)) {
+            throw new InvalidArgumentException('Informe os itens da nota de fornecimento com as chaves de pagamento antecipado.');
+        }
+        foreach ($std->itens as $item) {
+            $referencias = '';
+            $chaves = [];
+            if (!empty($item->gRefNFe)) {
+                $chaves = $item->gRefNFe;
+            } elseif (!empty($item->refNFe)) {
+                $chaves = is_array($item->refNFe) ? $item->refNFe : [$item->refNFe];
+            }
+            foreach ($chaves as $chaveRef) {
+                if (is_object($chaveRef)) {
+                    $chaveRef = $chaveRef->refNFe ?? '';
+                }
+                $chaveRef = preg_replace('/\D/', '', (string) $chaveRef);
+                if (strlen($chaveRef) !== 44) {
+                    throw new InvalidArgumentException('A chave da NF-e de pagamento antecipado deve ter 44 dígitos.');
+                }
+                $referencias .= "<gRefNFe><refNFe>{$chaveRef}</refNFe></gRefNFe>";
+            }
+            if ($referencias === '') {
+                throw new InvalidArgumentException("Informe ao menos uma chave de pagamento antecipado no item {$item->item}.");
+            }
+            $tagAdic .= "<gPagAntecipado nItem=\"{$item->item}\">{$referencias}</gPagAntecipado>";
+        }
         return $this->sefazEvento(
             'SVRS',
             $std->chNFe,
@@ -616,6 +645,10 @@ trait TraitEventsRTC
         $tagAdic = "<cOrgaoAutor>{$std->cUF}</cOrgaoAutor>"
             . "<tpAutor>{$std->tpAutor}</tpAutor>"
             . "<verAplic>{$verAplic}</verAplic>";
+        if (empty($std->idEvento)) {
+            throw new InvalidArgumentException('Informe o identificador do evento 211110 a ser estornado.');
+        }
+        $tagAdic .= "<idEvento>{$std->idEvento}</idEvento>";
         foreach ($std->itens as $item) {
             $vCredPresIBS = self::formatValue($item->vCredPresIBS, 2);
             $vCredPresCBS = self::formatValue($item->vCredPresCBS, 2);
@@ -964,6 +997,10 @@ trait TraitEventsRTC
         $tagAdic = "<cOrgaoAutor>{$std->cUF}</cOrgaoAutor>"
             . "<tpAutor>{$std->tpAutor}</tpAutor>"
             . "<verAplic>{$verAplic}</verAplic>";
+        if (empty($std->idEvento)) {
+            throw new InvalidArgumentException('Informe o identificador do evento 211140 a ser estornado.');
+        }
+        $tagAdic .= "<idEvento>{$std->idEvento}</idEvento>";
         foreach ($std->itens as $item) {
             $vi = self::formatValue($item->vIBS, 2);
             $vc = self::formatValue($item->vCBS, 2);
@@ -1064,6 +1101,10 @@ trait TraitEventsRTC
         $tagAdic = "<cOrgaoAutor>{$std->cUF}</cOrgaoAutor>"
             . "<tpAutor>{$std->tpAutor}</tpAutor>"
             . "<verAplic>{$verAplic}</verAplic>";
+        if (empty($std->idEvento)) {
+            throw new InvalidArgumentException('Informe o identificador do evento 211150 a ser estornado.');
+        }
+        $tagAdic .= "<idEvento>{$std->idEvento}</idEvento>";
         foreach ($std->itens as $item) {
             $vi = number_format($item->vCredIBS, 2, '.', '');
             $vc = number_format($item->vCredCBS, 2, '.', '');
@@ -1214,11 +1255,17 @@ trait TraitEventsRTC
             . "<verAplic>{$verAplic}</verAplic>";
         foreach ($std->itens as $item) {
             $perc = self::formatValue($item->percParticipacao, 4);
-            $gperc = "<gPercParticipacao nOcorr=\"{$item->item}\">"
-                . "<cUFEnteGov>{$item->cUFEnteGov}</cUFEnteGov>"
-                . "<cMunEnteGov>{$item->cMunEnteGov}</cMunEnteGov>"
-                . "<cUniao>{$item->cUniao}</cUniao>"
-                . "<pParticipacao>{$perc}</pParticipacao>"
+            $gperc = "<gPercParticipacao nOcor=\"{$item->item}\">";
+            if (!empty($item->cUFEnteGov)) {
+                $gperc .= "<cUFEnteGov>{$item->cUFEnteGov}</cUFEnteGov>";
+            } elseif (!empty($item->cMunEnteGov)) {
+                $gperc .= "<cMunEnteGov>{$item->cMunEnteGov}</cMunEnteGov>";
+            } elseif (!empty($item->cUniao)) {
+                $gperc .= "<cUniao>{$item->cUniao}</cUniao>";
+            } else {
+                throw new InvalidArgumentException('Informe a UF, o município ou a União na participação do consórcio.');
+            }
+            $gperc .= "<pParticipacao>{$perc}</pParticipacao>"
                 . "</gPercParticipacao>";
             $tagAdic .= $gperc;
         }
@@ -1259,6 +1306,27 @@ trait TraitEventsRTC
         $tagAdic = "<cOrgaoAutor>{$std->cUF}</cOrgaoAutor>"
             . "<tpAutor>{$std->tpAutor}</tpAutor>"
             . "<verAplic>{$verAplic}</verAplic>";
+        if (empty($std->itens)) {
+            throw new InvalidArgumentException('Informe os itens do estorno de crédito.');
+        }
+        foreach ($std->itens as $item) {
+            $vi = self::formatValue($item->vCredIBS, 2);
+            $vc = self::formatValue($item->vCredCBS, 2);
+            $cMotivo = (string) ($item->cMotivo ?? '');
+            if (!in_array($cMotivo, ['1', '2', '9'], true)) {
+                throw new InvalidArgumentException('O motivo do estorno deve ser 1, 2 ou 9.');
+            }
+            $xMotivo = htmlspecialchars((string) ($item->xMotivo ?? ''), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            if ($xMotivo === '') {
+                throw new InvalidArgumentException('Informe a descrição do motivo do estorno de crédito.');
+            }
+            $tagAdic .= "<gCredito nItem=\"{$item->item}\">"
+                . "<vCredIBS>{$vi}</vCredIBS>"
+                . "<vCredCBS>{$vc}</vCredCBS>"
+                . "<cMotivo>{$cMotivo}</cMotivo>"
+                . "<xMotivo>{$xMotivo}</xMotivo>"
+                . "</gCredito>";
+        }
         return $this->sefazEvento(
             'SVRS',
             $std->chNFe,
