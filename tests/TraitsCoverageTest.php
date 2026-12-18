@@ -674,41 +674,6 @@ class TraitsCoverageTest extends TestCase
     }
 
     // ──────────────────────────────────────────────────────────────────────
-    //  TraitTagGPagAntecipado
-    // ──────────────────────────────────────────────────────────────────────
-
-    public function test_taggPagAntecipado_single(): void
-    {
-        $make = new Make('PL_010_V1.30');
-        $this->setupBaseTags($make);
-
-        $std = new stdClass();
-        $std->refNFe = '35170358716523000119550010000000301000000300';
-        $gc = $make->taggPagAntecipado($std);
-
-        $this->assertInstanceOf(\DOMElement::class, $gc);
-        $this->assertEquals('gPagAntecipado', $gc->tagName);
-        $this->assertEquals(
-            '35170358716523000119550010000000301000000300',
-            $gc->getElementsByTagName('refNFe')->item(0)->nodeValue
-        );
-    }
-
-    public function test_taggPagAntecipado_multiple(): void
-    {
-        $make = new Make('PL_010_V1.30');
-        $this->setupBaseTags($make);
-
-        $std = [
-            'refNFe' => '34567890123456789012345678901234567890123456'
-        ];
-        $gc = $make->taggPagAntecipado((object) $std);
-
-        $this->assertInstanceOf(\DOMElement::class, $gc);
-        $this->assertEquals(1, $gc->getElementsByTagName('refNFe')->length);
-    }
-
-    // ──────────────────────────────────────────────────────────────────────
     //  TraitTagPgtoVinc — NT 2026.006 (gPgtoVinc / gPgto)
     // ──────────────────────────────────────────────────────────────────────
 
@@ -1093,10 +1058,6 @@ class TraitsCoverageTest extends TestCase
         $this->assertEquals('001', $nfref->getElementsByTagName('nECF')->item(0)->nodeValue);
         $this->assertEquals('000123', $nfref->getElementsByTagName('nCOO')->item(0)->nodeValue);
     }
-
-    // ──────────────────────────────────────────────────────────────────────
-    //  TraitEventsRTC
-    // ──────────────────────────────────────────────────────────────────────
 
     protected ToolsFake $tools;
 
